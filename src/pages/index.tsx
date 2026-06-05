@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Box, Command, Shield, Hammer, ChefHat, FileInput, FileOutput } from "lucide-react";
+import { Plus, Trash2, Box, Command, Shield, Hammer, ChefHat, FileInput, FileOutput, Download } from "lucide-react";
 
 export default function Dashboard() {
   const { plugins, loaded, addPlugin, deletePlugin } = usePlugins();
@@ -43,42 +43,50 @@ export default function Dashboard() {
               <p className="text-xs text-muted-foreground leading-none">Minecraft Plugin Concepting</p>
             </div>
           </div>
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
-                <Plus className="w-4 h-4" />
-                Neues Plugin
+          <div className="flex items-center gap-2">
+            <a href="/pluginforge-export.tar.gz" download>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Download className="w-4 h-4" />
+                Projekt
               </Button>
-            </DialogTrigger>
-            <DialogContent className="bg-card border-border">
-              <DialogHeader>
-                <DialogTitle className="text-foreground">Plugin erstellen</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <Label className="text-foreground">Name</Label>
-                  <Input
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    placeholder="z.B. BlockProtector"
-                    className="bg-secondary border-border"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-foreground">Tagline</Label>
-                  <Input
-                    value={newTagline}
-                    onChange={(e) => setNewTagline(e.target.value)}
-                    placeholder="Kurze Beschreibung..."
-                    className="bg-secondary border-border"
-                  />
-                </div>
-                <Button onClick={handleCreate} className="w-full" disabled={!newName.trim()}>
-                  Erstellen & Öffnen
+            </a>
+            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-2">
+                  <Plus className="w-4 h-4" />
+                  Neues Plugin
                 </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent className="bg-card border-border">
+                <DialogHeader>
+                  <DialogTitle className="text-foreground">Plugin erstellen</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 pt-4">
+                  <div className="space-y-2">
+                    <Label className="text-foreground">Name</Label>
+                    <Input
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="z.B. BlockProtector"
+                      className="bg-secondary border-border"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-foreground">Tagline</Label>
+                    <Input
+                      value={newTagline}
+                      onChange={(e) => setNewTagline(e.target.value)}
+                      placeholder="Kurze Beschreibung..."
+                      className="bg-secondary border-border"
+                    />
+                  </div>
+                  <Button onClick={handleCreate} className="w-full" disabled={!newName.trim()}>
+                    Erstellen & Öffnen
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </header>
 
