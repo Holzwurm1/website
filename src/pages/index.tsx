@@ -22,7 +22,7 @@ export default function Dashboard() {
     setCreateOpen(false);
     setNewName("");
     setNewTagline("");
-    window.location.href = `/plugin/${plugin.id}`;
+    window.location.href = `/plugin?id=${plugin.id}`;
   };
 
   const totalCommands = plugins.reduce((sum, p) => sum + p.commands.length, 0);
@@ -44,10 +44,10 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <a href="/pluginforge-export.tar.gz" download>
+            <a href="/pluginforge-static.zip" download>
               <Button variant="outline" size="sm" className="gap-2">
                 <Download className="w-4 h-4" />
-                Projekt
+                Static ZIP
               </Button>
             </a>
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -155,7 +155,7 @@ export default function Dashboard() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {plugins.map((plugin) => (
-              <Link key={plugin.id} href={`/plugin/${plugin.id}`} className="block group">
+              <Link key={plugin.id} href={`/plugin?id=${plugin.id}`} className="block group">
                 <Card className="bg-card border-border hover:border-primary/50 transition-all duration-200 h-full">
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">

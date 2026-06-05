@@ -36,7 +36,7 @@ const tabConfig: { value: PluginTab; label: string; icon: React.ReactNode }[] = 
 
 export default function PluginEditor() {
   const router = useRouter();
-  const { id } = router.query;
+  const id = router.query.id;
   const { plugins, loaded, updatePlugin, getPlugin } = usePlugins();
   const [activeTab, setActiveTab] = useState<PluginTab>("overview");
   const [mounted, setMounted] = useState(false);
