@@ -25,41 +25,63 @@ interface ParsedPluginData {
 export function detectFormat(text: string): "yaml" | "markdown" | "json" | "txt" {
   const trimmed = text.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
-  if (trimmed.startsWith("---") || (trimmed.includes("name:") && trimmed.includes("version:"))) return "yaml";
-  if (trimmed.includes("# ") || trimmed.includes("## ") || trimmed.includes("|")) return "markdown";
+  
+  // Markdown-Features haben Vorrang
+  const hasMarkdownFeatures = /^#\s+/m.test(trimmed) || /^\|\s*.+\s*\|/m.test(trimmed);
+  if (hasMarkdownFeatures) return "markdown";
+  
+  // Klare YAML-Frontmatter
+  if (trimmed.startsWith("---")) return "yaml";
+  
+  // YAML-Struktur: name + version als Zeilenanfang
+  const lines = trimmed.split("\n");
+  const hasYamlStructure = lines.some((l) => l.match(/^name:\s*\S+/)) &&
+                           lines.some((l) => l.match(/^version:\s*\S+/));
+  if (hasYamlStructure) return "yaml";
+  
   return "txt";
 }
 
-function parseMarkdownTable(lines: string[], startIdx: number): { headers: string[]; rows: string[][]; endIdx: number } {
+function parseMarkdownTable(lines: string[], startIdx: number): { headers: string[]; rows: string[][]; endIdx: number } | null {
+  // Prüfe, ob die nächste Zeile ein Separator ist — sonst ist es keine valide Tabelle
+  if (startIdx + 1 >= lines.length) return null;
+  const nextLine = lines[startIdx + 1];
+  if (!nextLine.includes("|") || !nextLine.includes("-")) return null;
+
   const headers: string[] = [];
   const rows: string[][] = [];
   let i = startIdx;
 
-  // Parse header row
   if (i < lines.length && lines[i].includes("|")) {
     headers.push(...lines[i].split("|").map((h) => h.trim()).filter(Boolean));
     i++;
   }
-  // Skip separator row |---|---|
+  // Skip separator
   if (i < lines.length && lines[i].includes("|") && lines[i].includes("-")) {
     i++;
   }
-  // Parse data rows
   while (i < lines.length && lines[i].includes("|")) {
     const cells = lines[i].split("|").map((c) => c.trim()).filter(Boolean);
     if (cells.length > 0) rows.push(cells);
     i++;
   }
 
+  if (headers.length === 0 || rows.length === 0) return null;
   return { headers: headers.map((h) => h.toLowerCase()), rows, endIdx: i - 1 };
 }
 
 function isCommandTable(headers: string[]): boolean {
-  return headers.some((h) => h.includes("command") || h.includes("cmd"));
+  return headers.some((h) => h.includes("command") || h.includes("cmd") || h.includes("usage"));
 }
 
 function isPermissionTable(headers: string[]): boolean {
-  return headers.some((h) => h.includes("permission") && !h.includes("command") && !h.includes("cmd"));
+  return headers.some(
+    (h) =>
+      (h.includes("permission") || h.includes("node")) &&
+      !h.includes("command") &&
+      !h.includes("cmd") &&
+      !h.includes("usage")
+  );
 }
 
 function rowToCommand(headers: string[], row: string[]): PluginCommand {
@@ -96,7 +118,7 @@ function rowToPermission(headers: string[], row: string[]): PluginPermission {
     def === "true" ? "true" : def === "false" ? "false" : def === "not_op" ? "not_op" : "op";
   return {
     id: Math.random().toString(36).substring(2, 15),
-    name: get(["permission", "perm", "name"]),
+    name: get(["permission", "perm", "node", "name"]),
     description: get(["description", "desc"]),
     default: defaultValue,
     children: [],
@@ -107,6 +129,7 @@ export function parsePluginYaml(text: string): ParsedPluginData {
   const result: ParsedPluginData = {};
   const lines = text.split("\n");
   let currentSection = "";
+  let sectionIndent = 0;
 
   function getIndent(line: string): number {
     let count = 0;
@@ -146,17 +169,19 @@ export function parsePluginYaml(text: string): ParsedPluginData {
       }
       if (trimmed === "commands:") {
         currentSection = "commands";
-        result.commands = [];
+        sectionIndent = indent;
+        result.commands = result.commands || [];
         continue;
       }
       if (trimmed === "permissions:") {
         currentSection = "permissions";
-        result.permissions = [];
+        sectionIndent = indent;
+        result.permissions = result.permissions || [];
         continue;
       }
     }
 
-    if (currentSection === "commands" && indent >= 2) {
+    if (currentSection === "commands" && indent > sectionIndent) {
       const cmdMatch = line.match(/^\s+([a-zA-Z0-9_\-]+):\s*$/);
       if (cmdMatch) {
         const cmdName = cmdMatch[1];
@@ -174,7 +199,7 @@ export function parsePluginYaml(text: string): ParsedPluginData {
           const subLine = lines[j];
           const subTrimmed = subLine.trim();
           const subIndent = getIndent(subLine);
-          if (subTrimmed && subIndent < indent + 2) break;
+          if (subTrimmed && subIndent <= indent) break;
           const subMatch = subLine.match(/^\s+(description|usage|aliases|permission|permission-message):\s*(.*)$/);
           if (subMatch) {
             const subKey = subMatch[1];
@@ -192,8 +217,8 @@ export function parsePluginYaml(text: string): ParsedPluginData {
       }
     }
 
-    if (currentSection === "permissions" && indent >= 2) {
-      const permMatch = line.match(/^\s+([a-zA-Z0-9_.\-]+):\s*$/);
+    if (currentSection === "permissions" && indent > sectionIndent) {
+      const permMatch = line.match(/^\s+([a-zA-Z0-9_.*\-]+):\s*$/);
       if (permMatch) {
         const permName = permMatch[1];
         const perm: PluginPermission = {
@@ -208,7 +233,7 @@ export function parsePluginYaml(text: string): ParsedPluginData {
           const subLine = lines[j];
           const subTrimmed = subLine.trim();
           const subIndent = getIndent(subLine);
-          if (subTrimmed && subIndent < indent + 2) break;
+          if (subTrimmed && subIndent <= indent) break;
           const subMatch = subLine.match(/^\s+(description|default|children):\s*(.*)$/);
           if (subMatch) {
             const subKey = subMatch[1];
@@ -275,9 +300,10 @@ export function parseMarkdown(text: string): ParsedPluginData {
     }
 
     // Parse markdown tables
-    if (line.includes("|") && !line.includes("---")) {
-      const { headers, rows, endIdx } = parseMarkdownTable(lines, i);
-      if (headers.length > 0 && rows.length > 0) {
+    if (line.includes("|")) {
+      const table = parseMarkdownTable(lines, i);
+      if (table) {
+        const { headers, rows, endIdx } = table;
         if (isCommandTable(headers)) {
           if (!result.commands) result.commands = [];
           for (const row of rows) {
