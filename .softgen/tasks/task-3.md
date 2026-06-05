@@ -3,7 +3,7 @@ title: Import und Export
 status: done
 priority: high
 type: feature
-tags: [import, export, parser, yaml, markdown, json]
+tags: [import, export, parser, yaml, markdown, json, zip]
 created_by: agent
 created_at: 2026-06-05
 position: 3
@@ -15,7 +15,7 @@ position: 3
 - YAML-Parser für plugin.yml Commands/Permissions
 - Preview mit detaillierter Auflistung
 - Merge/Replace Modus
-- Export: plugin.yml, Markdown-Spec, JSON (Roundtrip)
+- Export: plugin.yml, Markdown-Spec, JSON einzeln + ZIP mit allem
 
 ## Checklist
 - [x] ImportTab mit Textarea + Datei-Upload
@@ -25,6 +25,7 @@ position: 3
 - [x] Preview mit Detailansicht der erkannten Daten
 - [x] Merge/Replace Logik
 - [x] ExportTab mit plugin.yml, Markdown, JSON
+- [x] ZIP-Download für alle Export-Formate
 - [x] JSON-Roundtrip funktioniert
 
 ## Acceptance
@@ -32,3 +33,4 @@ position: 3
 - Preview zeigt alle gefundenen Einträge
 - Import übernimmt sie ins Plugin
 - Export erzeugt valide plugin.yml und lesbare Markdown-Spec
+- ZIP enthält alle drei Dateien
