@@ -1,24 +1,29 @@
 ---
 title: Design System und Core Models
-status: in_progress
+status: done
 priority: urgent
 type: chore
-tags: [setup, design-system]
+tags: [design-system, theme, models, localstorage]
 created_by: agent
 created_at: 2026-06-05
 position: 1
 ---
 ## Notes
-Design-System auf Dark-Industrial mit Emerald-Grün einrichten. Tailwind-Config und globals.css anpassen. Core TypeScript-Typen für Plugin-Daten definieren. localStorage-Hook bauen.
+- Dark industrial Theme mit Graphit-Hintergrund
+- Emerald-Grün Primary, Gold Accent
+- JetBrains Mono für Code, Geist/Sans für UI
+- Alle Plugin-Datentypen definiert
+- localStorage Hook für Persistenz
 
 ## Checklist
-- [ ] globals.css: Dark Theme mit Emerald Primary, Gold Accent
-- [ ] tailwind.config.ts: Custom colors und fontFamily (JetBrains Mono für Code)
-- [ ] src/types/plugin.ts: Plugin, Command, Permission, Item, Recipe Typen
-- [ ] src/hooks/usePlugins.ts: localStorage CRUD für Plugins
-- [ ] src/lib/pluginParser.ts: Text-Decoder für verschiedene Formate
+- [x] globals.css mit Dark-Theme Variablen
+- [x] tailwind.config.ts mit Custom Tokens
+- [x] Plugin-Typen (Command, Permission, Item, Recipe, PluginData)
+- [x] usePlugins Hook mit localStorage
+- [x] pluginParser mit Import/Export Funktionen
 
 ## Acceptance
-- Design-System ist konsistent dunkel mit Emerald-Grün Akzenten
+- Design ist konsistent auf allen Seiten
+- Farben und Typografie passen zum Konzept
 - Typen decken alle Plugin-Aspekte ab
 - localStorage speichert und lädt Plugins korrekt

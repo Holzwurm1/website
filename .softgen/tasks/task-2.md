@@ -1,25 +1,31 @@
 ---
 title: Dashboard und Plugin Editor UI
-status: todo
+status: done
 priority: high
 type: feature
-tags: [ui, pages]
+tags: [dashboard, editor, tabs, ui]
 created_by: agent
 created_at: 2026-06-05
 position: 2
 ---
 ## Notes
-Dashboard-Seite mit Plugin-Liste und Erstellen-Dialog. Plugin-Editor-Seite mit Tab-Navigation. Tabs: Übersicht, Commands, Permissions, Items, Recipes.
+- Dashboard mit Plugin-Liste, Erstellen, Löschen
+- Plugin-Editor mit Tabs: Overview, Commands, Permissions, Items, Recipes, Import, Export
+- Dark industrial Design
+- Real-time Speicherung via localStorage
 
 ## Checklist
-- [ ] src/pages/index.tsx: Dashboard mit Plugin-Karten, Erstellen-Formular
-- [ ] src/pages/plugin/[id].tsx: Editor-Layout mit Tabs
-- [ ] src/components/editor/OverviewTab.tsx: Plugin-Metadaten bearbeiten
-- [ ] src/components/editor/CommandsTab.tsx: Commands mit Aliases/Usage/Permission
-- [ ] src/components/editor/PermissionsTab.tsx: Permissions mit Default
-- [ ] src/components/editor/ItemsTab.tsx: Custom Items
-- [ ] src/components/editor/RecipesTab.tsx: Crafting Recipes
+- [x] Dashboard-Seite mit Plugin-Liste
+- [x] Plugin erstellen/löschen
+- [x] Editor-Shell mit Tabs
+- [x] OverviewTab (Name, Version, Author, API, Main, Description, Tags)
+- [x] CommandsTab (CRUD für Commands mit Aliases, Usage, Permission)
+- [x] PermissionsTab (CRUD für Permissions mit Default)
+- [x] ItemsTab (CRUD für Items)
+- [x] RecipesTab (CRUD für Recipes)
+- [x] ImportTab
+- [x] ExportTab
 
 ## Acceptance
-- User kann Plugins erstellen, öffnen und bearbeiten
+- User kann Plugins vom Dashboard erstellen, öffnen und bearbeiten
 - Alle Editor-Tabs sind bedienbar und speichern in Echtzeit

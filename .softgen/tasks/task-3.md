@@ -1,23 +1,34 @@
 ---
 title: Import und Export
-status: todo
+status: done
 priority: high
 type: feature
-tags: [import, export, parser]
+tags: [import, export, parser, yaml, markdown, json]
 created_by: agent
 created_at: 2026-06-05
 position: 3
 ---
 ## Notes
-Import-Tab: Text-Decoder der Markdown, plugin.yml, JSON, TXT parsen kann und Daten in das Plugin übernimmt. Export-Tab: Generiert plugin.yml, Markdown-Spec, JSON.
+- Import-Tab mit Text-Paste und Datei-Upload
+- Automatische Format-Erkennung (YAML, Markdown, JSON, TXT)
+- Markdown-Tabellen-Parser für Commands und Permissions
+- YAML-Parser für plugin.yml Commands/Permissions
+- Preview mit detaillierter Auflistung
+- Merge/Replace Modus
+- Export: plugin.yml, Markdown-Spec, JSON (Roundtrip)
 
 ## Checklist
-- [ ] src/components/editor/ImportTab.tsx: Text-Area + File-Upload, Format-Erkennung
-- [ ] src/components/editor/ExportTab.tsx: plugin.yml, Markdown, JSON Generatoren
-- [ ] src/lib/pluginParser.ts: Parser für YAML-ähnliche plugin.yml, Markdown-Tabellen, JSON
-- [ ] Export mit Download-Funktion
+- [x] ImportTab mit Textarea + Datei-Upload
+- [x] Format-Erkennung implementieren
+- [x] YAML-Parser für Commands und Permissions
+- [x] Markdown-Tabellen-Parser für Commands und Permissions
+- [x] Preview mit Detailansicht der erkannten Daten
+- [x] Merge/Replace Logik
+- [x] ExportTab mit plugin.yml, Markdown, JSON
+- [x] JSON-Roundtrip funktioniert
 
 ## Acceptance
-- User kann DEVLOG.md oder plugin.yml pasten und Daten werden extrahiert
+- Datei-Upload erkennt Commands und Permissions automatisch
+- Preview zeigt alle gefundenen Einträge
+- Import übernimmt sie ins Plugin
 - Export erzeugt valide plugin.yml und lesbare Markdown-Spec
-- JSON-Roundtrip funktioniert (Export → Import)
