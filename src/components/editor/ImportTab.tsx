@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
-import { Upload, FileText, Check, AlertCircle } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Upload, FileText, Check, AlertCircle, Terminal, Shield } from "lucide-react";
 import { detectFormat, parseText, mergePluginData } from "@/lib/pluginParser";
 import type { PluginData } from "@/types/plugin";
 
@@ -25,7 +26,6 @@ export function ImportTab({ plugin, onUpdate }: ImportTabProps) {
       setPreview(null);
       return;
     }
-    const format = detectFormat(text);
     const parsed = parseText(text);
     setPreview(parsed);
   }, [text]);
@@ -148,6 +148,44 @@ export function ImportTab({ plugin, onUpdate }: ImportTabProps) {
                 </div>
               )}
             </div>
+
+            {preview.commands && preview.commands.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-accent">
+                  <Terminal className="w-3.5 h-3.5" />
+                  Commands ({preview.commands.length})
+                </div>
+                <ScrollArea className="h-40 rounded border border-border bg-secondary/50">
+                  <div className="p-2 space-y-1">
+                    {preview.commands.map((cmd) => (
+                      <div key={cmd.id} className="flex items-center justify-between text-xs px-2 py-1 rounded bg-background/50">
+                        <code className="text-primary font-mono">/{cmd.name}</code>
+                        <span className="text-muted-foreground truncate max-w-[180px]">{cmd.description || "—"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            )}
+
+            {preview.permissions && preview.permissions.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-accent">
+                  <Shield className="w-3.5 h-3.5" />
+                  Permissions ({preview.permissions.length})
+                </div>
+                <ScrollArea className="h-40 rounded border border-border bg-secondary/50">
+                  <div className="p-2 space-y-1">
+                    {preview.permissions.map((perm) => (
+                      <div key={perm.id} className="flex items-center justify-between text-xs px-2 py-1 rounded bg-background/50">
+                        <code className="text-primary font-mono">{perm.name}</code>
+                        <Badge variant="outline" className="text-[10px] h-4 px-1">{perm.default}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label className="text-xs text-muted-foreground">Import-Modus</Label>

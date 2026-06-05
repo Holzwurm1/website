@@ -25,79 +25,138 @@ interface ParsedPluginData {
 export function detectFormat(text: string): "yaml" | "markdown" | "json" | "txt" {
   const trimmed = text.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
-  if (trimmed.startsWith("---") || trimmed.includes("name:") && trimmed.includes("version:")) return "yaml";
+  if (trimmed.startsWith("---") || (trimmed.includes("name:") && trimmed.includes("version:"))) return "yaml";
   if (trimmed.includes("# ") || trimmed.includes("## ") || trimmed.includes("|")) return "markdown";
   return "txt";
+}
+
+function parseMarkdownTable(lines: string[], startIdx: number): { headers: string[]; rows: string[][]; endIdx: number } {
+  const headers: string[] = [];
+  const rows: string[][] = [];
+  let i = startIdx;
+
+  // Parse header row
+  if (i < lines.length && lines[i].includes("|")) {
+    headers.push(...lines[i].split("|").map((h) => h.trim()).filter(Boolean));
+    i++;
+  }
+  // Skip separator row |---|---|
+  if (i < lines.length && lines[i].includes("|") && lines[i].includes("-")) {
+    i++;
+  }
+  // Parse data rows
+  while (i < lines.length && lines[i].includes("|")) {
+    const cells = lines[i].split("|").map((c) => c.trim()).filter(Boolean);
+    if (cells.length > 0) rows.push(cells);
+    i++;
+  }
+
+  return { headers: headers.map((h) => h.toLowerCase()), rows, endIdx: i - 1 };
+}
+
+function isCommandTable(headers: string[]): boolean {
+  return headers.some((h) => h.includes("command") || h.includes("cmd"));
+}
+
+function isPermissionTable(headers: string[]): boolean {
+  return headers.some((h) => h.includes("permission") && !h.includes("command") && !h.includes("cmd"));
+}
+
+function rowToCommand(headers: string[], row: string[]): PluginCommand {
+  const get = (keywords: string[]) => {
+    for (let i = 0; i < headers.length; i++) {
+      if (keywords.some((k) => headers[i].includes(k))) return row[i] || "";
+    }
+    return "";
+  };
+  const name = get(["command", "cmd", "name"]).replace(/^\//, "");
+  return {
+    id: Math.random().toString(36).substring(2, 15),
+    name,
+    description: get(["description", "desc"]),
+    usage: get(["usage", "use"]),
+    aliases: get(["alias", "aliases"])
+      .split(/[,;|]/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    permission: get(["permission", "perm"]),
+    permissionMessage: "",
+  };
+}
+
+function rowToPermission(headers: string[], row: string[]): PluginPermission {
+  const get = (keywords: string[]) => {
+    for (let i = 0; i < headers.length; i++) {
+      if (keywords.some((k) => headers[i].includes(k))) return row[i] || "";
+    }
+    return "";
+  };
+  const def = get(["default", "def"]).toLowerCase();
+  const defaultValue: PluginPermission["default"] =
+    def === "true" ? "true" : def === "false" ? "false" : def === "not_op" ? "not_op" : "op";
+  return {
+    id: Math.random().toString(36).substring(2, 15),
+    name: get(["permission", "perm", "name"]),
+    description: get(["description", "desc"]),
+    default: defaultValue,
+    children: [],
+  };
 }
 
 export function parsePluginYaml(text: string): ParsedPluginData {
   const result: ParsedPluginData = {};
   const lines = text.split("\n");
   let currentSection = "";
-  let indentLevel = 0;
+
+  function getIndent(line: string): number {
+    let count = 0;
+    for (const ch of line) {
+      if (ch === " " || ch === "\t") count++;
+      else break;
+    }
+    return count;
+  }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
 
-    const match = line.match(/^([a-zA-Z0-9_\-]+):\s*(.*)$/);
-    if (match) {
-      const key = match[1];
-      const value = match[2].trim();
+    const indent = getIndent(line);
 
-      switch (key) {
-        case "name":
-          result.name = value;
-          break;
-        case "version":
-          result.version = value;
-          break;
-        case "description":
-          result.description = value;
-          break;
-        case "author":
-          result.author = value;
-          break;
-        case "authors":
-          result.authors = value.split(",").map((s) => s.trim()).filter(Boolean);
-          break;
-        case "main":
-          result.main = value;
-          break;
-        case "api-version":
-          result.apiVersion = value;
-          break;
-        case "softdepend":
-          result.softDepend = value.split(",").map((s) => s.trim()).filter(Boolean);
-          break;
-        case "depend":
-          result.depend = value.split(",").map((s) => s.trim()).filter(Boolean);
-          break;
-        case "loadbefore":
-          result.loadBefore = value.split(",").map((s) => s.trim()).filter(Boolean);
-          break;
-        case "prefix":
-          result.prefix = value;
-          break;
-        case "website":
-          result.website = value;
-          break;
+    if (indent === 0) {
+      const match = line.match(/^([a-zA-Z0-9_\-]+):\s*(.*)$/);
+      if (match) {
+        const key = match[1];
+        const value = match[2].trim();
+        switch (key) {
+          case "name": result.name = value; break;
+          case "version": result.version = value; break;
+          case "description": result.description = value; break;
+          case "author": result.author = value; break;
+          case "authors": result.authors = value.split(",").map((s) => s.trim()).filter(Boolean); break;
+          case "main": result.main = value; break;
+          case "api-version": result.apiVersion = value; break;
+          case "softdepend": result.softDepend = value.split(",").map((s) => s.trim()).filter(Boolean); break;
+          case "depend": result.depend = value.split(",").map((s) => s.trim()).filter(Boolean); break;
+          case "loadbefore": result.loadBefore = value.split(",").map((s) => s.trim()).filter(Boolean); break;
+          case "prefix": result.prefix = value; break;
+          case "website": result.website = value; break;
+        }
+      }
+      if (trimmed === "commands:") {
+        currentSection = "commands";
+        result.commands = [];
+        continue;
+      }
+      if (trimmed === "permissions:") {
+        currentSection = "permissions";
+        result.permissions = [];
+        continue;
       }
     }
 
-    if (trimmed === "commands:") {
-      currentSection = "commands";
-      result.commands = [];
-      continue;
-    }
-    if (trimmed === "permissions:") {
-      currentSection = "permissions";
-      result.permissions = [];
-      continue;
-    }
-
-    if (currentSection === "commands" && trimmed && !trimmed.endsWith(":")) {
+    if (currentSection === "commands" && indent >= 2) {
       const cmdMatch = line.match(/^\s+([a-zA-Z0-9_\-]+):\s*$/);
       if (cmdMatch) {
         const cmdName = cmdMatch[1];
@@ -108,12 +167,14 @@ export function parsePluginYaml(text: string): ParsedPluginData {
           usage: "",
           aliases: [],
           permission: "",
+          permissionMessage: "",
         };
         let j = i + 1;
         while (j < lines.length) {
           const subLine = lines[j];
           const subTrimmed = subLine.trim();
-          if (subTrimmed && !subLine.startsWith("    ") && !subLine.startsWith("\t\t")) break;
+          const subIndent = getIndent(subLine);
+          if (subTrimmed && subIndent < indent + 2) break;
           const subMatch = subLine.match(/^\s+(description|usage|aliases|permission|permission-message):\s*(.*)$/);
           if (subMatch) {
             const subKey = subMatch[1];
@@ -131,7 +192,7 @@ export function parsePluginYaml(text: string): ParsedPluginData {
       }
     }
 
-    if (currentSection === "permissions" && trimmed && !trimmed.endsWith(":")) {
+    if (currentSection === "permissions" && indent >= 2) {
       const permMatch = line.match(/^\s+([a-zA-Z0-9_.\-]+):\s*$/);
       if (permMatch) {
         const permName = permMatch[1];
@@ -140,18 +201,21 @@ export function parsePluginYaml(text: string): ParsedPluginData {
           name: permName,
           description: "",
           default: "op",
+          children: [],
         };
         let j = i + 1;
         while (j < lines.length) {
           const subLine = lines[j];
           const subTrimmed = subLine.trim();
-          if (subTrimmed && !subLine.startsWith("    ") && !subLine.startsWith("\t\t")) break;
-          const subMatch = subLine.match(/^\s+(description|default):\s*(.*)$/);
+          const subIndent = getIndent(subLine);
+          if (subTrimmed && subIndent < indent + 2) break;
+          const subMatch = subLine.match(/^\s+(description|default|children):\s*(.*)$/);
           if (subMatch) {
             const subKey = subMatch[1];
             const subValue = subMatch[2].trim();
             if (subKey === "description") perm.description = subValue;
             if (subKey === "default") perm.default = subValue as PluginPermission["default"];
+            if (subKey === "children") perm.children = subValue.split(",").map((s) => s.trim()).filter(Boolean);
           }
           j++;
         }
@@ -209,19 +273,25 @@ export function parseMarkdown(text: string): ParsedPluginData {
         i = j - 1;
       }
     }
-  }
 
-  const tableRegex = /\|(.+)\|/g;
-  const tables = text.match(tableRegex);
-  if (tables) {
-    const commandLines = tables.filter((t) => t.toLowerCase().includes("command") || t.toLowerCase().includes("alias"));
-    if (commandLines.length > 0 && !result.commands) {
-      result.commands = [];
-    }
-
-    const permissionLines = tables.filter((t) => t.toLowerCase().includes("permission") || t.toLowerCase().includes("default"));
-    if (permissionLines.length > 0 && !result.permissions) {
-      result.permissions = [];
+    // Parse markdown tables
+    if (line.includes("|") && !line.includes("---")) {
+      const { headers, rows, endIdx } = parseMarkdownTable(lines, i);
+      if (headers.length > 0 && rows.length > 0) {
+        if (isCommandTable(headers)) {
+          if (!result.commands) result.commands = [];
+          for (const row of rows) {
+            result.commands.push(rowToCommand(headers, row));
+          }
+          i = endIdx;
+        } else if (isPermissionTable(headers)) {
+          if (!result.permissions) result.permissions = [];
+          for (const row of rows) {
+            result.permissions.push(rowToPermission(headers, row));
+          }
+          i = endIdx;
+        }
+      }
     }
   }
 
@@ -239,13 +309,12 @@ export function parseJson(text: string): ParsedPluginData {
 }
 
 export function parseText(text: string): ParsedPluginData {
-  const result: ParsedPluginData = {};
   const format = detectFormat(text);
-
   if (format === "yaml") return parsePluginYaml(text);
   if (format === "markdown") return parseMarkdown(text);
   if (format === "json") return parseJson(text);
 
+  const result: ParsedPluginData = {};
   const lines = text.split("\n");
   for (const line of lines) {
     const trimmed = line.trim();
@@ -364,6 +433,7 @@ export function generatePluginYml(plugin: PluginData): string {
       lines.push(`  ${perm.name}:`);
       if (perm.description) lines.push(`    description: ${perm.description}`);
       lines.push(`    default: ${perm.default}`);
+      if (perm.children && perm.children.length > 0) lines.push(`    children: [${perm.children.join(", ")}]`);
     }
   }
 
