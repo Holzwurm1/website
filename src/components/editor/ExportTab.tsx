@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Copy, Download, Check } from "lucide-react";
+import { Copy, Download, Check, Package } from "lucide-react";
 import { generatePluginYml, generateMarkdownSpec, generateJson } from "@/lib/pluginParser";
 import type { PluginData } from "@/types/plugin";
+import JSZip from "jszip";
 
 interface ExportTabProps {
   plugin: PluginData;
@@ -29,12 +30,36 @@ export function ExportTab({ plugin }: ExportTabProps) {
     URL.revokeObjectURL(url);
   };
 
+  const downloadAllAsZip = async () => {
+    const zip = new JSZip();
+    const folder = zip.folder(plugin.name || "plugin");
+    if (folder) {
+      folder.file("plugin.yml", yml);
+      folder.file(`${plugin.name || "plugin"}-spec.md`, md);
+      folder.file(`${plugin.name || "plugin"}.json`, json);
+    }
+    const blob = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${plugin.name || "plugin"}-export.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const yml = generatePluginYml(plugin);
   const md = generateMarkdownSpec(plugin);
   const json = generateJson(plugin);
 
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button variant="secondary" size="sm" className="gap-2" onClick={downloadAllAsZip}>
+          <Package className="w-4 h-4" />
+          Alles als ZIP herunterladen
+        </Button>
+      </div>
+
       <Tabs defaultValue="yml" className="w-full">
         <TabsList className="bg-secondary border-border">
           <TabsTrigger value="yml" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
